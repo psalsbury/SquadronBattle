@@ -1508,10 +1508,7 @@ function update(dt) {
     if (!Number.isFinite(P.tx) || !Number.isFinite(P.ty)) { P.tx = P.x; P.ty = P.y; }
     P.tx = clamp(P.tx, lo, hi); P.ty = clamp(P.ty, 60, H - 26);
     const ox = P.x;
-    if (save.follow === 'amiga' && save.ctrl === 'drag' && !(kx || ky)) { // the ship chases the finger at its own top speed
-      const dx = P.tx - P.x, dy = P.ty - P.y, m = Math.hypot(dx, dy), max = 300 * dt;
-      if (m > max) { P.x += dx / m * max; P.y += dy / m * max; } else { P.x = P.tx; P.y = P.ty; }
-    } else { P.x = P.tx; P.y = P.ty; }
+    P.x = P.tx; P.y = P.ty;
     P.x = clamp(P.x, lo, hi);
     P.vx = (P.x - ox) / dt; P.bank += (clamp(P.vx / 260, -1, 1) - P.bank) * Math.min(1, dt * 10);
     P.inv = Math.max(0, P.inv - dt);
@@ -1946,8 +1943,7 @@ function controlsHtml() {
   const seg = (name, val, opts) => `<div class="seg" role="radiogroup" data-set="${name}">${opts.map(([v, l]) => `<button type="button" role="radio" aria-checked="${String(val) === String(v)}" data-v="${v}">${l}</button>`).join('')}</div>`;
   return `${snd ? `<div class="setrow"><span>Sound</span>${seg('sound', snd.muted ? 'off' : 'on', [['on', 'On'], ['off', 'Off']])}</div>` : ''}
     <div class="setrow"><span>Controls</span>${seg('ctrl', save.ctrl, [['drag', 'Drag'], ['pad', 'Joypad']])}</div>
-    <div class="setrow" ${save.ctrl === 'pad' ? 'hidden' : ''}><span>Drag speed</span>${seg('sens', save.sens, [[1, '1×'], [2, '2×']])}</div>
-    <div class="setrow" ${save.ctrl === 'pad' ? 'hidden' : ''}><span>Ship</span>${seg('follow', save.follow, [['keep', 'Keeps up'], ['amiga', 'Amiga speed']])}</div>`;
+    <div class="setrow" ${save.ctrl === 'pad' ? 'hidden' : ''}><span>Drag speed</span>${seg('sens', save.sens, [[1, '1×'], [2, '2×']])}</div>`;
 }
 function bindSegs(root, after) {
   root.querySelectorAll('[data-set]').forEach(g => g.querySelectorAll('button').forEach(b => b.onclick = () => {
@@ -2043,7 +2039,7 @@ function renderMenu() {
   st.innerHTML = `<div class="setrow"><span>Difficulty</span><div class="seg" data-set="diff">${DIFF.map((d, i) => `<button type="button" role="radio" aria-checked="${save.diff === i}" data-v="${i}">${d.name}</button>`).join('')}</div></div>
     <p class="fine">${['Cadet: slower, fewer bullets. Scores count half.', 'Pilot: the game as it was meant to be played.', 'Ace: faster bullets and more of them. Scores count one and a half times.'][save.diff]}</p>${controlsHtml()}
     <div class="setrow"><span>Title music</span><div class="seg" role="radiogroup" data-set="music">${[['on', 'On'], ['off', 'Off']].map(([v, l]) => `<button type="button" role="radio" aria-checked="${save.music === v}" data-v="${v}">${l}</button>`).join('')}</div></div>
-    <p class="fine">${save.ctrl === 'pad' ? 'Joypad: touch anywhere and push your thumb the way you want to fly.' : `Drag anywhere on the screen: the ship moves ${save.sens === 2 ? 'twice as far as' : 'exactly as far as'} your finger, so your finger never hides it. ${save.follow === 'amiga' ? 'Amiga speed: the ship has a top speed, like the original.' : ''}`}</p>`;
+    <p class="fine">${save.ctrl === 'pad' ? 'Joypad: touch anywhere and push your thumb the way you want to fly.' : `Drag anywhere on the screen: the ship moves ${save.sens === 2 ? 'twice as far as' : 'exactly as far as'} your finger, so your finger never hides it.`}</p>`;
   bindSegs(st, renderMenu);
   syncMusic();
 }
@@ -2496,13 +2492,15 @@ if (APP) {
   <p class="saved" id="fullOwned" hidden>You have the full game. Thanks for flying with us!</p>
   <div class="row"><button class="btn primary" id="fullBuy" type="button">Get the full game</button></div>
   <div class="row"><button class="btn" id="fullRestore" type="button">Restore purchase</button></div>
+  <div class="row" id="fullCodeRow"><button class="btn" id="fullCodeBtn" type="button">Have a code?</button></div>
+  <div class="row" id="fullCodeBox" hidden><input id="fullCode" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Enter code" aria-label="Code" style="flex:1;min-width:0;padding:.6em;font:inherit;text-transform:uppercase"><button class="btn primary" id="fullCodeGo" type="button">Unlock</button></div>
   <p class="fine" id="fullMsg" role="status"></p>
 </div></div>`);
   document.querySelector('.gh-actions').insertAdjacentHTML('beforeend', '<button class="gh-btn wide" id="fullBtn" type="button">★ Full game</button>');
   function openFull() { $('fullMsg').textContent = ''; syncFull(); GH.open('ghFull'); }
   function syncFull() {
     const own = APP.owned(), price = APP.price() || '';
-    $('fullBtn').hidden = own; $('fullBuy').hidden = own; $('fullOwned').hidden = !own;
+    $('fullBtn').hidden = own; $('fullBuy').hidden = own; $('fullCodeRow').hidden = own || !$('fullCodeBox').hidden; if (own) $('fullCodeBox').hidden = true; $('fullOwned').hidden = !own;
     $('fullBuy').textContent = `Get the full game${price ? ' · ' + price : ''}`;
   }
   $('fullBtn').onclick = openFull;
@@ -2516,6 +2514,8 @@ if (APP) {
     const ok = await APP.restore().catch(() => false);
     $('fullMsg').textContent = ok ? 'Found it: the full game is back.' : `No full game purchase found on this ${plat()}.`;
   });
+  $('fullCodeBtn').onclick = () => { $('fullCodeBox').hidden = false; $('fullCodeRow').hidden = true; $('fullCode').focus(); };
+  $('fullCodeGo').onclick = async () => { const ok = await APP.redeem($('fullCode').value); $('fullMsg').textContent = ok ? 'Code accepted. Stages 3 to 6 are open.' : 'Code not recognised.'; if (ok) $('fullCode').value = ''; syncFull(); };
   APP.onChange(() => { if (!menu.hidden) renderMenu(); else syncFull(); });
 }
 

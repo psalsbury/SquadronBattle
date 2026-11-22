@@ -11,7 +11,7 @@ cd "$(dirname "$0")"
 # iPhone: Google's iOS OAuth client for uk.salsbury.squadronbattle (Google Cloud > Credentials, project salsbury-uk).
 # Empty until Pete creates it: then the iPhone app offers Sign in with Apple only. Same value in sync-ios.sh, and add
 # it to google_app_client_ids in /var/lib/salsbury-uk/config.php.
-IOS_GOOGLE_CLIENT_ID=''
+IOS_GOOGLE_CLIENT_ID='597563457291-bs0glo9laiib4iq8vmoba8c9i29kkij1.apps.googleusercontent.com'
 # Real AdMob rewarded units for the "Squadron Battle" AdMob apps (Android and iOS). Empty until Pete creates them.
 REAL_REWARDED='ca-app-pub-9848402473053111/4501921470' # 'Squadron Android extra ship'
 REAL_INTERSTITIAL='ca-app-pub-9848402473053111/6680207304' # 'Squadron Android between games'
