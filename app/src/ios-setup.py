@@ -29,6 +29,31 @@ plistlib.dump(pl, open(P, 'wb'))
 # Sign in with Apple capability.
 plistlib.dump({'com.apple.developer.applesignin': ['Default']}, open('ios/App/App/App.entitlements', 'wb'))
 
+# App Tracking Transparency: ask "Allow tracking?" natively each time the app becomes active, until answered. Asked
+# from JavaScript at launch, iOS could skip it silently (App Review, 2026-11-30). sq-app.js waits for the answer
+# before starting adverts. Apps without adverts get the plain SceneDelegate back.
+SD = 'ios/App/App/SceneDelegate.swift'
+sd = open(SD).read()
+sd = re.sub(r'\n    // ATT-BEGIN.*?// ATT-END\n', '\n', sd, flags=re.S).replace('import AppTrackingTransparency\n', '')
+if admob != 'none':
+    sd = sd.replace('import Capacitor\n', 'import Capacitor\nimport AppTrackingTransparency\n', 1)
+    att = """
+    // ATT-BEGIN (src/ios-setup.py)
+    func sceneDidBecomeActive(_ scene: UIScene) {
+        guard ATTrackingManager.trackingAuthorizationStatus == .notDetermined else { return }
+        // a moment after becoming active, so the question isn't skipped while the launch screen is still going
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+            guard UIApplication.shared.applicationState == .active,
+                  ATTrackingManager.trackingAuthorizationStatus == .notDetermined else { return }
+            ATTrackingManager.requestTrackingAuthorization { _ in }
+        }
+    }
+    // ATT-END
+"""
+    i = sd.rindex('}')
+    sd = sd[:i].rstrip('\n') + '\n' + att + '}\n'
+open(SD, 'w').write(sd)
+
 X = 'ios/App/App.xcodeproj/project.pbxproj'
 s = open(X).read()
 s = s.replace('TARGETED_DEVICE_FAMILY = 1;', 'TARGETED_DEVICE_FAMILY = "1,2";')  # iPhone and iPad (full screen on an iPad; Pete, 2026-11-22)

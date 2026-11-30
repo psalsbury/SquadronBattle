@@ -95,7 +95,14 @@
   let owned = localStorage.getItem(OWN_KEY) === '1', price = '';
   // Reviewer unlock: Google Play / App Store reviewers cannot pay, so a secret code (only its SHA-256 is in the app, the code itself is in the store review notes) opens the full game on that device.
   const REV_KEY = 'sq-review-unlock', REV_HASH = '7fe4a07a23cb81ed5195e54ac27bae75b7234d2b0fe6e36da02f3cb7c3810540';
-  let rev = localStorage.getItem(REV_KEY) === '1';
+  // iPhone/iPad: no code box at all. Apple (guideline 3.1.1, rejection 2026-11-30) counts any code that unlocks paid
+  // content as getting round In-App Purchase; App Store reviewers buy in Apple's sandbox instead. Android keeps it.
+  let rev = !IOS && localStorage.getItem(REV_KEY) === '1';
+  if (IOS) {
+    const st = document.createElement('style');
+    st.textContent = '#fullCodeRow,#fullCodeBox{display:none!important}';
+    document.head.appendChild(st);
+  }
   const listeners = [];
   function setOwned(v) {
     if (v === owned) return;
@@ -153,19 +160,31 @@
       .finally(() => { iLoading = null; });
   }
 
+  // iPhone/iPad: Apple's "Allow tracking?" question (App Tracking Transparency) is asked by the app itself
+  // (SceneDelegate.swift, added by src/ios-setup.py) as soon as the app is really active, because asked from here
+  // straight at launch iOS can skip it without showing anything (App Review rejection, 2026-11-30, iPadOS 27.2.1).
+  // Here we wait for the answer before Google's adverts start, so nothing that could track is collected first.
+  // Saying no still allows adverts; they just aren't personalised with the advertising ID.
+  async function trackingAnswered() {
+    const t0 = Date.now();
+    for (;;) {
+      let st = 'unknown';
+      try { st = (await AdMob.trackingAuthorizationStatus()).status; } catch (e) { console.warn('tracking status', e); return; }
+      if (st !== 'notDetermined') return;
+      // still unanswered: the question is on screen, or iOS skipped it and it comes back next time the app is active
+      if (Date.now() - t0 > 120000) return; // adverts can't use the advertising ID while unanswered anyway
+      await new Promise(r => setTimeout(r, 500));
+    }
+  }
+
   const ready = (async () => {
     try {
+      if (IOS) await trackingAnswered();
       await AdMob.initialize({ initializeForTesting: CFG.testing });
       // UK/EU players get Google's consent message (set up in AdMob > Privacy & messaging) before any advert.
       let info = await AdMob.requestConsentInfo();
       if (info.status === 'REQUIRED' && info.isConsentFormAvailable) info = await AdMob.showConsentForm();
       canAds = info.canRequestAds !== false;
-      // iPhone: Apple's "Allow tracking?" question (App Tracking Transparency), asked once, after Google's consent
-      // message. Saying no still allows adverts; they just aren't personalised with the advertising ID.
-      if (IOS) {
-        try { if ((await AdMob.trackingAuthorizationStatus()).status === 'notDetermined') await AdMob.requestTrackingAuthorization(); }
-        catch (e) { console.warn('tracking question', e); }
-      }
       if (info.privacyOptionsRequirementStatus === 'REQUIRED') {
         choicesFn = async () => {
           try { await AdMob.showPrivacyOptionsForm(); canAds = (await AdMob.requestConsentInfo()).canRequestAds !== false; }
@@ -182,6 +201,7 @@
   window.SQApp = {
     owned: () => owned || rev,
     async redeem(code) {
+      if (IOS) return false;
       try {
         const c = new TextEncoder().encode(String(code || '').trim().toUpperCase());
         const d = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', c))).map(b => b.toString(16).padStart(2, '0')).join('');

@@ -8,7 +8,7 @@ export PATH=/opt/node/bin:$PATH
 NAME='Squadron Battle'; BUNDLE='uk.salsbury.squadronbattle'; BG='#070B1C'
 IOS_ADMOB_APP_ID='ca-app-pub-9848402473053111~4445906145'   # AdMob > Apps > Squadron Battle iOS app ID (ca-app-pub-...~...). Empty = Google's test adverts
 IOS_GOOGLE_CLIENT_ID='597563457291-bs0glo9laiib4iq8vmoba8c9i29kkij1.apps.googleusercontent.com'  # Google Cloud > Credentials > iOS client for $BUNDLE (same value as in build-www.sh). Empty = Sign in with Apple only
-VERSION=$(grep -o 'versionName "[^"]*"' android/app/build.gradle | cut -d'"' -f2) # same version as the Android app
+VERSION=1.1.2 # iOS-only: ahead of Android versionName 1.1.1 (ATT + no code box, 2026-11-30); next Android sync must not go lower
 TRACKING='Squadron Battle shows a short advert when you choose one for an extra ship. Allowing tracking lets Google pick adverts that suit you; saying no still lets you play.'
 
 # Sign in with Apple is switched on for the iPhone sync only, so the Android build is untouched.
