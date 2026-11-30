@@ -1879,7 +1879,9 @@ const frame = $('frame'), gameEl = $('game'), menu = $('menu'), over = $('over')
 let me = null, clientId = '';
 
 function fit() {
-  const bw = gameEl.clientWidth, bh = gameEl.clientHeight;
+  // clientWidth/Height include the safe-area padding (status bar, home bar), so take it off or the frame overflows.
+  const ps = getComputedStyle(gameEl);
+  const bw = gameEl.clientWidth - parseFloat(ps.paddingLeft) - parseFloat(ps.paddingRight), bh = gameEl.clientHeight - parseFloat(ps.paddingTop) - parseFloat(ps.paddingBottom);
   const cw = Math.max(200, Math.min(bw, bh * W / H)), ch = cw * H / W;
   frame.style.width = cw + 'px'; frame.style.height = ch + 'px';
   cssScale = cw / W;
