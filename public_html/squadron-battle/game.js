@@ -1765,7 +1765,7 @@ function drawHUD(c) {
     c.globalAlpha = 1;
   }
   if (save.ctrl === 'pad' && inp.id !== null && G.state === 'play') {
-    const rc = cv.getBoundingClientRect(), ox = (inp.ox - rc.left) / cssScale, oy = (inp.oy - rc.top) / cssScale;
+    const rc = cv.getBoundingClientRect(), sc = cssScale * zoomOf(gameEl), ox = (inp.ox - rc.left) / sc, oy = (inp.oy - rc.top) / sc;
     const m = Math.hypot(inp.dx, inp.dy), k = Math.min(46, m) / (m || 1);
     c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 2; c.beginPath(); c.arc(ox, oy, 46, 0, TAU); c.stroke();
     circ(c, ox + inp.dx * k, oy + inp.dy * k, 16, 'rgba(255,255,255,.3)');
@@ -1878,6 +1878,7 @@ cv = $('cv'); ctx = cv.getContext('2d');
 const frame = $('frame'), gameEl = $('game'), menu = $('menu'), over = $('over'), bombBtn = $('bombBtn');
 let me = null, clientId = '';
 
+const zoomOf = el => { const k = el.offsetWidth ? el.getBoundingClientRect().width / el.offsetWidth : 1; return Math.abs(k - 1) < .01 ? 1 : k; };
 function fit() {
   // clientWidth/Height include the safe-area padding (status bar, home bar), so take it off or the frame overflows.
   const ps = getComputedStyle(gameEl);
@@ -1913,9 +1914,10 @@ gameEl.addEventListener('pointermove', e => {
   if (e.pointerId !== inp.id) return;
   const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
   const lastE = evs.length ? evs[evs.length - 1] : e;
-  const dx = (lastE.clientX - inp.lx) / cssScale, dy = (lastE.clientY - inp.ly) / cssScale;
+  const sc = cssScale * zoomOf(gameEl); // screen pixels to game units
+  const dx = (lastE.clientX - inp.lx) / sc, dy = (lastE.clientY - inp.ly) / sc;
   inp.lx = lastE.clientX; inp.ly = lastE.clientY;
-  if (save.ctrl === 'pad') { inp.dx = (lastE.clientX - inp.ox) / cssScale; inp.dy = (lastE.clientY - inp.oy) / cssScale; return; }
+  if (save.ctrl === 'pad') { inp.dx = (lastE.clientX - inp.ox) / sc; inp.dy = (lastE.clientY - inp.oy) / sc; return; }
   if (G.state !== 'play' || !P.alive || (G.trans && !G.trans.mid)) return;
   P.tx += dx * save.sens; P.ty += dy * save.sens;
 });

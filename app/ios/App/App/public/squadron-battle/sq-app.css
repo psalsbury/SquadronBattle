@@ -2,3 +2,8 @@
 .in-app .gh-back, .in-app #installBtn, .in-app #iosInstall { display: none !important; }
 .app-links { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 18px; justify-content: center; }
 .app-links a, .app-links button { color: #9fb1c8; font: inherit; text-decoration: underline; background: none; border: 0; padding: 6px 2px; cursor: pointer; }
+
+/* iPad app: the game screen is laid out within 1000 points, then enlarged to fill the screen (see sq-app.js). */
+.ipad-app body[data-screen="game"] { position: static; height: 100dvh; margin: 0; overflow: hidden; }
+.ipad-app body[data-screen="game"] #game { position: fixed; inset: 0 auto auto 0; width: var(--ipad-width, 100%); height: var(--ipad-height, 100%);
+  transform-origin: 0 0; transform: scale(var(--ipad-scale, 1)) translateZ(0); }

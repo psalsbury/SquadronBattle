@@ -8,6 +8,24 @@
   const IOS = !!(window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'ios');
   const CFG = IOS ? Object.assign({}, CFG0, CFG0.ios) : CFG0;
   document.documentElement.classList.add('in-app');
+
+  // iPad (2026-12-13, as Gangster Graham): a full-screen layer over about 1000 points can be left blank or flashing
+  // when memory is short (WebKit splits it into tiles). So the game screen is laid out within 1000 points and then
+  // enlarged to fill the iPad (see the .ipad-app rules in sq-app.css).
+  if (IOS && Math.min(screen.width, screen.height) >= 700) {
+    const root = document.documentElement;
+    root.classList.add('ipad-app');
+    const size = () => {
+      const h = (window.visualViewport && window.visualViewport.height) || innerHeight, w = innerWidth;
+      const k = Math.max(1, Math.max(w, h) / 1000);
+      root.style.setProperty('--ipad-scale', k);
+      root.style.setProperty('--ipad-width', w / k + 'px');
+      root.style.setProperty('--ipad-height', h / k + 'px');
+    };
+    size();
+    addEventListener('resize', size);
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', size);
+  }
   const plugins = (window.Capacitor && window.Capacitor.Plugins) || {};
 
   // ---------- Google sign-in (same as Halfsky) ----------
