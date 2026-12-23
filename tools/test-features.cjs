@@ -15,7 +15,7 @@ function environment(){
   const sandbox={console,Math,Date,Set,Map,JSON,Number,Array,Object,String,Promise,Uint8Array,Float32Array,performance:{now:()=>0},
     localStorage:{getItem:k=>storage[k]||null,setItem:(k,v)=>storage[k]=v},location:{hash:''},
     document:{getElementById:node,createElement:()=>new Node('temp'),querySelector:()=>null,querySelectorAll:()=>[],body:{dataset:{}},fonts:{load:async()=>{}},addEventListener:noop,hidden:false},
-    requestAnimationFrame:()=>1,cancelAnimationFrame:noop,ResizeObserver:class{observe(){}},navigator:{vibrate:noop},setTimeout:noop,clearInterval:noop,setInterval:noop,
+    requestAnimationFrame:()=>1,cancelAnimationFrame:noop,getComputedStyle:()=>({paddingTop:"0",paddingBottom:"0",paddingLeft:"0",paddingRight:"0",getPropertyValue:()=>"0"}),ResizeObserver:class{observe(){}},navigator:{vibrate:noop},setTimeout:noop,clearInterval:noop,setInterval:noop,
     GH:{install:noop,backNav:noop,account:noop,open:noop},
     SUK:{api:async(a,data)=>{if(data)posted.push([a,data]);if(a==='sq_daily'||a==='sq_daily_start')return {mission,rows:[],mine:null,token:null};return {boards:{},user:null};},firstName:s=>s.split(' ')[0]}
   };
