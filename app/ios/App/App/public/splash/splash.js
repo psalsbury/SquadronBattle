@@ -1,5 +1,7 @@
 // Salsbury games intro, shown once each time the app starts (apps only; build-www.sh puts it straight after <body>).
 // The characters are sprite sheets drawn by each game's own code (render-sprites.mjs), so they match the games.
+// MASTER COPY: /root/ipad-work/salsbury-intro on the server. Every app's build-www.sh runs refresh.sh there, which redraws the
+// characters if a game has changed and replaces app/src/splash. Change the master, never an app's own copy.
 // window.SG_SPLASH (set before this script) = { dir, title: [a, b], colors: [a, b], shadows: [a, b], font }.
 (() => {
   const CFG = window.SG_SPLASH || {}, DIR = CFG.dir || '/splash/';
@@ -23,14 +25,14 @@
   } else pres.remove();
 
   // ---------- sprites ----------
-  const META = { "graham": [187, 0.392, 0.839, 0.7], "bruce": [114, 0.5, 0.93, 0.7], "sisters": [193, 0.507, 0.973, 0.7],
-    "betty": [317, 0.604, 0.571, 0.9], "trevor": [160, 0.225, 0.981, 0.8] }; // fw, ox, oy, loop (sprites.json)
-  const FH = 200, N = 16, img = {};
+  // Each: frame width, frame height, origin x, origin y, loop seconds. refresh.sh fills this in: don't edit it by hand.
+  const META = {"graham": [187, 200, 0.392, 0.839, 0.7], "bruce": [114, 200, 0.5, 0.93, 0.7], "sisters": [193, 200, 0.507, 0.973, 0.7], "ship": [356, 140, 0.674, 0.554, 0.9], "trevor": [101, 200, 0.271, 0.965, 0.8]};
+  const N = 16, img = {};
   for (const id in META) { img[id] = new Image(); img[id].src = `${DIR}${id}.webp`; }
   // h = height on screen (as a share of the row size), ground-standing, left to right; the app's own star stands in front.
-  const ROW = [['bruce', -0.36, 0.25], ['sisters', -0.18, 0.22], ['trevor', 0.22, 0.235], ['graham', 0.0, 0.27]];
+  const ROW = [['bruce', -0.36, 0.25], ['sisters', -0.18, 0.22], ['trevor', 0.17, 0.235], ['graham', 0.0, 0.27]];
   function sprite(id, x, y, h, t, flip) {
-    const im = img[id], [fw, ox, oy, loop] = META[id];
+    const im = img[id], [fw, FH, ox, oy, loop] = META[id];
     if (!im.complete || !im.naturalWidth) return;
     const f = Math.floor(((t % loop) + loop) % loop / loop * N) % N, k = h / FH;
     c.save(); c.translate(x, y); if (flip) c.scale(-1, 1);
@@ -113,7 +115,7 @@
       }
     });
 
-    // Biplane Betty flies across the top, waving her scarf
+    // Moonbase Raid's ship flies across the top
     if (!reduce) {
       const k = (t - 0.55) / 2.4;
       if (k > -0.1 && k < 1.1) {
@@ -123,7 +125,7 @@
           c.globalAlpha = 0.18 * (1 - i / 7); c.fillStyle = '#dfe8f5';
           c.beginPath(); c.arc(-U * 0.3 + (W + U * 0.6) * pk - U * 0.09, H * 0.12 + Math.sin(pk * 7) * U * 0.03 + U * 0.01, U * (0.012 + i * 0.006), 0, 7); c.fill();
         }
-        c.globalAlpha = 1; sprite('betty', x, y, U * 0.16, t);
+        c.globalAlpha = 1; sprite('ship', x, y, U * 0.10, t);
       }
     }
 

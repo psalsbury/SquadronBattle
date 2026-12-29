@@ -32,6 +32,7 @@ rm -rf www && mkdir -p www/squadron-battle
 cp "$SITE"/squadron-battle/{index.html,game.js,icon-192.png,icon-512.png} www/squadron-battle/
 cp -r "$SITE"/squadron-battle/lib www/squadron-battle/ # the game's own copies of the shared files and its fonts
 cp src/sq-app.js src/sq-app.css src/app-back.js www/squadron-battle/
+/root/ipad-work/salsbury-intro/refresh.sh src/splash # newest characters from the live games (Pete: every build); stops the build if it fails
 cp -r src/splash www/splash && rm -f www/splash/render-sprites.mjs www/splash/sprites.json # the Salsbury games intro
 
 python3 - "$IOS_GOOGLE_CLIENT_ID" "$RW" "$TESTING" "$PRODUCT_ID" "$IRW" "$ITESTING" "$IN" "$IIN" "$IOS_PRODUCT_ID" <<'PY'

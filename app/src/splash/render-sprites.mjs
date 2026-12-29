@@ -1,9 +1,8 @@
 // Renders looping sprite sheets of characters from salsbury.uk games, using each game's own drawing code.
-// usage: PW_DIR=<folder with node_modules/playwright-core> /opt/node/bin/node render-sprites.mjs <outdir>  (then copy the
-// .webp files and the numbers in sprites.json into splash.js META). Draws from the LIVE games at salsbury.uk.
+// Run by refresh.sh, which keeps every app's loading screen up to date. Draws from the LIVE games at salsbury.uk.
 import { createRequire } from 'module';
 import fs from 'fs';
-const require = createRequire((process.env.PW_DIR || '/tmp/claude-0/-root/6dd80ef2-90b6-42ec-93bd-26bd00b22d86/scratchpad/tools') + '/');
+const require = createRequire(import.meta.url);
 const { chromium } = require('playwright-core');
 const OUT = process.argv[2];
 const N = 16, H_OUT = 200; // frames per loop, sheet height in px
@@ -14,10 +13,10 @@ const CHARS = [
     draw: `(c, t) => { window.BBThemes.drawBruce(c, 0, 0, { face: 1, t, mode: 'win' }, t, { scale: 1, holding: true }); }` },
   { id: 'sisters', page: 'big-adventure', loop: 0.7,
     draw: `(c, t) => { window.ART.duo(c, 0, 0, 1, { pose: 'cheer', t }); }` },
-  { id: 'betty', page: 'biplane-betty', expose: '{ drawPlane }', loop: 0.9,
-    draw: `(c, t) => { window.__spr.drawPlane(c, 0, 0, -0.08 + Math.sin(t * 2 * Math.PI / 0.9) * 0.05, t, false); }` },
+  { id: 'ship', page: 'moonbase-raid', expose: '{ drawShip }', loop: 0.9, h: 140,
+    draw: `(c, t) => { c.scale(4, 4); window.__spr.drawShip(c, 0, 0, -0.08 + Math.sin(t * 2 * Math.PI / 0.9) * 0.05, t, 0.6, false); }` },
   { id: 'trevor', page: 'trickshot-trevor', expose: '{ drawTrevor }', loop: 0.8,
-    draw: `(c, t) => { c.scale(40, 40); const w = Math.sin(t * 2 * Math.PI / 0.8); window.__spr.drawTrevor(c, 'garden', { mood: 'happy', swing: 0.5 + 0.45 * w, wave: 0.5 + 0.5 * w, capUp: 0 }, t); }` },
+    draw: `(c, t) => { c.scale(40, 40); const w = Math.sin(t * 2 * Math.PI / 0.8); window.__spr.drawTrevor(c, 'garden', { mood: 'happy', swing: 0.65 + 1.1 * Math.max(0, w), wave: 0.5 + 0.5 * w, capUp: 0 }, t); }` },
 ];
 const b = await chromium.launch({ executablePath: '/root/.cache/ms-playwright/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell', args: ['--no-sandbox'] });
 const meta = {};
@@ -53,9 +52,10 @@ for (const ch of CHARS) {
     frames.forEach((f, i) => sc.drawImage(f, x0, y0, w, h, i * fw, 0, fw, H_OUT));
     // where the character's feet/origin sit inside a frame, as fractions
     return { url: sheet.toDataURL('image/webp', 0.86), fw, fh: H_OUT, n: N, loop, ox: (OX * 2 - x0) / w, oy: (OY * 2 - y0) / h };
-  }, { N, H_OUT, loop: ch.loop, draw: ch.draw });
+  }, { N, H_OUT: ch.h || H_OUT, loop: ch.loop, draw: ch.draw });
   fs.writeFileSync(`${OUT}/${ch.id}.webp`, Buffer.from(res.url.split(',')[1], 'base64'));
   delete res.url; meta[ch.id] = res;
+  if (!(res.fw > 20 && res.fw * N < 8192)) throw new Error(`${ch.id}: drawn wrongly (${JSON.stringify(res)})`);
   console.log(ch.id, JSON.stringify(res), errs.slice(0, 3));
   await page.close();
 }
